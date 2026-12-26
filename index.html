@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lepak Motor KL 3D</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">LEPAK MOTOR <b>KL</b><small>3D OPEN CITY • KUALA LUMPUR</small></div>
+<div class="stats"><span>RM <b id="cash">0</b></span><span>REP <b id="rep">0</b></span></div></header>
+<div id="viewport"></div>
+<div class="hud"><div class="pill" id="area">JALAN AMPANG</div><div class="objective" id="objective">Cari port lepak yang bercahaya</div></div>
+<div id="toast"></div>
+<div id="start" class="screen"><div class="intro"><div class="tag">MALAM INI KITA JALAN</div><h1>LEPAK MOTOR <i>KL</i></h1><p>Terokai Kuala Lumpur, singgah port lepak dan kumpul geng motor.</p><button id="play">MULA RIDE</button><small>WASD / anak panah untuk bergerak • Telefon: butang kawalan</small></div></div>
+<div class="mobile-controls"><div class="arrows"><button data-key="ArrowUp">▲</button><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div></div><button id="horn">HON</button></div>
+<div class="help">WASD / ↑↓←→ · SPACE: hon · ESC: berhenti</div>
+</div>
+<script type="module" src="game.js"></script>
+</body></html>
