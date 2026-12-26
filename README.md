@@ -1,23 +1,23 @@
-# Lepak Motor KL 3D
+# Lepak Motor KL 3D — Enhanced Edition
 
-Prototype game 3D browser bertemakan lepak motosikal sekitar Kuala Lumpur.
+A mobile-friendly 3D motorcycle city-riding prototype set in a fictionalized Kuala Lumpur-inspired city.
 
-## Main
-- Buka `index.html` melalui local web server atau deploy ke GitHub Pages.
-- Tekan **Mula Ride**.
-- Kawalan: `W` / `↑` bergerak ke depan, `S` / `↓` undur, `A` / `←` belok kiri, `D` / `→` belok kanan.
-- `SPACE` atau butang HON untuk hon.
-- Dekati gelang oren di port lepak untuk dapat RM250 dan 15 REP.
-- Di telefon, guna butang arah di bawah skrin.
+## Files
+- `index.html` — game interface and menus
+- `style.css` — responsive visual design and mobile controls
+- `game.js` — Three.js scene, city, motorcycle, HUD, missions and controls
 
-## Deploy ke GitHub Pages
-1. Cipta repository baharu.
-2. Upload semua fail dalam folder ini.
-3. Pergi ke **Settings → Pages**.
-4. Pilih **Deploy from a branch**, branch `main`, folder `/ (root)`.
-5. Simpan dan tunggu pautan Pages siap.
+## Publish on GitHub Pages
+1. Upload/replace these four files in the repository root.
+2. Keep GitHub Pages set to `Deploy from a branch` → `main` → `/(root)`.
+3. Wait for the deployment to finish, then refresh the Pages URL.
 
-## Nota
-- Game menggunakan Three.js melalui CDN; internet diperlukan semasa permainan dimuatkan.
-- Ini prototaip 3D asas, bukan peta Kuala Lumpur berskala sebenar.
-- Untuk pembangunan lanjut, boleh tambah model motosikal sebenar, trafik AI, kedai mamak, multiplayer dan sistem ubah suai.
+## Controls
+- Keyboard: W/A/S/D or arrow keys
+- Space: horn
+- Mobile: on-screen direction buttons, HON and NITRO
+- Garage: change between Street 150, Sport 250 and Retro 135 visual presets
+
+## Notes
+- Requires an internet connection to load Three.js from jsDelivr.
+- This is an enhanced browser prototype, not a full commercial open-world game. The city is procedurally generated and KL landmarks are stylized representations. It is single-player; multiplayer, licensed motorcycle models, traffic AI, real-world map data and persistent online accounts are not included.
