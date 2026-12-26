@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // LEPAK MOTOR KL 3D — enhanced mobile-friendly open-city prototype
 const mount=document.getElementById('viewport');
+const assetStatus=document.createElement('div');assetStatus.id='assetStatus';assetStatus.textContent='MODEL 3D: MEMERIKSA…';Object.assign(assetStatus.style,{position:'fixed',left:'10px',bottom:'10px',zIndex:'9999',padding:'7px 10px',borderRadius:'8px',background:'rgba(0,0,0,.78)',color:'#fff',font:'12px system-ui',pointerEvents:'none'});document.body.appendChild(assetStatus);
+let assetChecks={bike:false,person:false};function setAssetStatus(kind,ok){assetChecks[kind]=ok;assetStatus.textContent='MODEL 3D — MOTOR: '+(assetChecks.bike?'OK':'BELUM')+' | MANUSIA: '+(assetChecks.person?'OK':'BELUM');assetStatus.style.background=ok?'rgba(12,90,45,.9)':'rgba(120,55,0,.9)';}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x081522);scene.fog=new THREE.Fog(0x081522,90,330);
 const camera=new THREE.PerspectiveCamera( sixty(),innerWidth/innerHeight,.1,700);
 function sixty(){return 62;}
@@ -14,6 +16,28 @@ const asphalt=mat(0x202a35,.95),sidewalk=mat(0x68717b),white=mat(0xe7e2d6),yello
 function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function cyl(rt,rb,h,m,x,y,z,parent=scene,n=16){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;}
 function line(x1,z1,x2,z2,y=.12,color=0xe4b957){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);const o=box(.13,.025,len,mat(color), (x1+x2)/2,y,(z1+z2)/2);o.rotation.y=Math.atan2(dx,dz);}
+const gltfLoader=new GLTFLoader();
+const modelCache={bike:{},person:null};
+function loadGLB(url){return new Promise((resolve,reject)=>gltfLoader.load(url,x=>{console.info('[GLB OK]',url);resolve(x.scene);},p=>{if(p.total)console.info('[GLB]',Math.round(p.loaded/p.total*100)+'%',url);},e=>{console.error('[GLB ERROR]',url,e);reject(e);}));}
+function fitModel(object,targetLength,targetHeight){
+ object.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(object), size=b.getSize(new THREE.Vector3()), center=b.getCenter(new THREE.Vector3());
+ const scale=Math.min(targetLength/Math.max(size.x,size.z),targetHeight/Math.max(size.y,.001));
+ object.scale.setScalar(scale);
+ object.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);
+}
+async function getBikeModel(type){
+ const key=type==='sport'?'naked-street-motorcycle':'black-moped';
+ if(!modelCache.bike[key]) modelCache.bike[key]=loadGLB(new URL('assets/'+key+'.glb',import.meta.url).href).catch(e=>{console.error('Model motosikal tidak dapat dimuat:',key,e);assetStatus.textContent='RALAT MOTOR GLB — semak Console';return null;});
+ return modelCache.bike[key];
+}
+async function getPersonModel(){
+ if(!modelCache.person) modelCache.person=loadGLB(new URL('assets/realistic-man.glb',import.meta.url).href).catch(e=>{console.error('Model manusia tidak dapat dimuat',e);assetStatus.textContent='RALAT MANUSIA GLB — semak Console';return null;});
+ return modelCache.person;
+}
+
+addHangoutPeople();
+
 // City ground, blocks and road network
 box(360,.6,360,mat(0x17272a),0,-.55,0);
 for(let z=-150;z<=150;z+=60){box(340,.16,19,asphalt,0,.02,z);for(let x=-160;x<160;x+=15)box(6,.025,.18,yellow,x,.12,z);}
@@ -46,27 +70,7 @@ function addHangoutPeople(){
    }
  });
 }
-const gltfLoader=new GLTFLoader();
-const modelCache={bike:{},person:null};
-function loadGLB(url){return new Promise((resolve,reject)=>gltfLoader.load(url,x=>resolve(x.scene),undefined,reject));}
-function fitModel(object,targetLength,targetHeight){
- object.updateMatrixWorld(true);
- const b=new THREE.Box3().setFromObject(object), size=b.getSize(new THREE.Vector3()), center=b.getCenter(new THREE.Vector3());
- const scale=Math.min(targetLength/Math.max(size.x,size.z),targetHeight/Math.max(size.y,.001));
- object.scale.setScalar(scale);
- object.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);
-}
-async function getBikeModel(type){
- const key=type==='sport'?'naked-street-motorcycle':'black-moped';
- if(!modelCache.bike[key]) modelCache.bike[key]=loadGLB(new URL('assets/'+key+'.glb',import.meta.url).href).catch(e=>{console.warn('Model motosikal tidak dapat dimuat:',key,e);return null;});
- return modelCache.bike[key];
-}
-async function getPersonModel(){
- if(!modelCache.person) modelCache.person=loadGLB(new URL('assets/realistic-man.glb',import.meta.url).href).catch(e=>{console.warn('Model manusia tidak dapat dimuat',e);return null;});
- return modelCache.person;
-}
 
-addHangoutPeople();
 
 // Motorbike builder, multiple silhouettes with proper wheels and handlebars
 const wheelGeo=new THREE.TorusGeometry(.48,.115,12,28);
@@ -95,14 +99,14 @@ function makeBike(type='street',color=0xff7024){
  // Replace the placeholder bike and rider when real GLB assets finish loading.
  getBikeModel(type).then(model=>{
    if(!model)return;
-   const visual=model.clone(true);fitModel(visual,2.05,1.45);visual.position.y=.05;g.add(visual);fallback.visible=false;console.info('GLB motosikal berjaya dimuat:',type);
+   const visual=model.clone(true);fitModel(visual,2.05,1.45);visual.position.y=.05;g.add(visual);fallback.visible=false;console.info('GLB motosikal berjaya dimuat:',type);setAssetStatus('bike',true);
  });
  getPersonModel().then(model=>{
    if(!model)return;
    const person=model.clone(true);fitModel(person,1.0,1.75);
    // Position the character above the seat; adjust after checking the source model's pose.
    person.position.set(0,.78,.05);person.rotation.y=Math.PI;
-   riderFallback.visible=false;g.add(person);addRidingHelmet(g);console.info('GLB penunggang berjaya dimuat');
+   riderFallback.visible=false;g.add(person);addRidingHelmet(g);console.info('GLB penunggang berjaya dimuat');setAssetStatus('person',true);
  });
  return g;
 }
