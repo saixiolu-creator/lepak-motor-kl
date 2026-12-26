@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // LEPAK MOTOR KL 3D — enhanced mobile-friendly open-city prototype
 const mount=document.getElementById('viewport');
@@ -32,10 +33,78 @@ tower(-9,-9);tower(9,-9);box(21,2,3,chrome,0,37,-9);box(24,.35,.35,orange,0,72,-
 function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='rgba(4,12,22,.84)';g.roundRect(4,4,504,88,18);g.fill();g.strokeStyle='#ff9a58';g.lineWidth=4;g.stroke();g.font='bold 42px system-ui';g.textAlign='center';g.fillStyle='#ffc18d';g.fillText(text,256,63);const t=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.position.set(x,y,z);s.scale.set(28,5.3,1);scene.add(s);}
 label('KLCC • KUALA LUMPUR',0,82,-9);label('BUKIT BINTANG',72,25,68);label('DATARAN MERDEKA',72,24,-72);label('JALAN AMPANG',-72,24,-68);
 // Mamak stop / hangout point
-const stall=new THREE.Group();scene.add(stall);stall.position.set(-17,0,18);box(13,.35,7,mat(0x292e35),0,.25,0,stall);box(13,.35,.3,orange,0,3.2,-3.2,stall);for(const x of [-5.8,5.8])box(.22,3.1,.22,chrome,x,1.7,-3,stall);box(13,.2,7,mat(0x24303c),0,3.1,0,stall);box(9,1.3,.3,mat(0x101820),0,2.1,-3.3,stall);label('MAMAK • PORT LEPAK',-17,8,18);
+const stall=new THREE.Group();scene.add(stall);stall.position.set(-17,0,18);box(13,.35,7,mat(0x292e35),0,.25,0,stall);box(13,.35,.3,orange,0,3.2,-3.2,stall);for(const x of [-5.8,5.8])box(.22,3.1,.22,chrome,x,1.7,-3,stall);box(13,.2,7,mat(0x24303c),0,3.1,0,stall);box(9,1.3,.3,mat(0x101820),0,2.1,-3.3,stall);
+label('MAMAK • PORT LEPAK',-17,8,18);
+// Realistic hangout characters: same character model, standing without riding helmets.
+function addHangoutPeople(){
+ const spots=[[-21,0,22],[-14,0,23],[-11,0,17]];
+ getPersonModel().then(model=>{
+   if(!model)return;
+   for(const [x,y,z] of spots){
+     const person=model.clone(true);fitModel(person,.85,1.72);
+     person.position.set(x,y,z);person.rotation.y=Math.PI*.15;scene.add(person);
+   }
+ });
+}
+addHangoutPeople();
+
 // Motorbike builder, multiple silhouettes with proper wheels and handlebars
 const wheelGeo=new THREE.TorusGeometry(.48,.115,12,28);
-function makeBike(type='street',color=0xff7024){const g=new THREE.Group();const paint=mat(color,.32,.42),rubber=mat(0x090c10,.92),metal=mat(0x9eabb6,.25,.85);const frame=box(.24,.22,1.5,metal,0,.92,0,g);box(.62,.34,.75,paint,0,1.18,-.2,g);box(.45,.22,.62,black,0,1.42,-.48,g);box(.38,.18,.4,mat(0x202c37),0,1.35,.42,g);const tank= new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),paint);tank.scale.set(1,.68,1.2);tank.position.set(0,1.43,-.22);g.add(tank);for(const z of [-.83,.88]){const w=new THREE.Mesh(wheelGeo,rubber);w.rotation.y=Math.PI/2;w.position.set(0,.52,z);w.castShadow=true;g.add(w);cyl(.27,.27,.13,metal,0,.52,z,g,20);}box(.09,.1,1.25,metal,0,.62,.05,g);box(.09,.09,.9,metal,0,1.3,-.78,g);box(1.05,.075,.09,metal,0,1.63,-.9,g);box(.44,.14,.16,mat(0xfff0c8,.2,0,0xffd58a),0,1.52,-.96,g);const seat=box(.48,.18,.66,black,0,1.38,.25,g);seat.rotation.x=-.08;for(const z of [-.62,.72]){const fork=box(.09,.72,.09,metal,0,.91,z,g);fork.rotation.x=z<0?-.12:.12;}const rider=new THREE.Group();g.add(rider);cyl(.25,.3,.6,mat(0x202b38),0,1.88,.05,rider);const helmet=new THREE.Mesh(new THREE.SphereGeometry(.3,18,14),mat(0x171e2b,.24,.4));helmet.position.set(0,2.31,-.12);rider.add(helmet);const visor=box(.38,.12,.08,mat(0x9cc9d8,.16,.6),0,2.31,-.38,rider);return g;}
+
+const gltfLoader=new GLTFLoader();
+const modelCache={bike:{},person:null};
+function loadGLB(url){return new Promise((resolve,reject)=>gltfLoader.load(url,x=>resolve(x.scene),undefined,reject));}
+function fitModel(object,targetLength,targetHeight){
+ const b=new THREE.Box3().setFromObject(object), size=b.getSize(new THREE.Vector3()), center=b.getCenter(new THREE.Vector3());
+ const scale=Math.min(targetLength/Math.max(size.x,size.z),targetHeight/Math.max(size.y,.001));
+ object.scale.setScalar(scale);
+ object.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);
+}
+async function getBikeModel(type){
+ const key=type==='sport'?'superbike':'kapcai';
+ if(!modelCache.bike[key]) modelCache.bike[key]=loadGLB('assets/'+key+'.glb').catch(e=>{console.warn('Model motosikal tidak dapat dimuat:',key,e);return null;});
+ return modelCache.bike[key];
+}
+async function getPersonModel(){
+ if(!modelCache.person) modelCache.person=loadGLB('assets/rider.glb').catch(e=>{console.warn('Model manusia tidak dapat dimuat',e);return null;});
+ return modelCache.person;
+}
+function addRidingHelmet(parent){
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),mat(0x101923,.24,.45));
+ helmet.scale.set(1,1.12,1.08);helmet.position.set(0,1.9,-.34);parent.add(helmet);
+ const visor=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8,0,Math.PI*2,0,Math.PI/2),mat(0x8eb8c8,.18,.65));
+ visor.rotation.x=Math.PI/2;visor.position.set(0,1.91,-.48);parent.add(visor);
+}
+function makeBike(type='street',color=0xff7024){
+ const g=new THREE.Group(),fallback=new THREE.Group();g.add(fallback);
+ const paint=mat(color,.32,.42),rubber=mat(0x090c10,.92),metal=mat(0x9eabb6,.25,.85);
+ box(.24,.22,1.5,metal,0,.92,0,fallback);box(.62,.34,.75,paint,0,1.18,-.2,fallback);
+ box(.45,.22,.62,black,0,1.42,-.48,fallback);box(.38,.18,.4,mat(0x202c37),0,1.35,.42,fallback);
+ const tank=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),paint);tank.scale.set(1,.68,1.2);tank.position.set(0,1.43,-.22);fallback.add(tank);
+ for(const z of [-.83,.88]){const w=new THREE.Mesh(wheelGeo,rubber);w.rotation.y=Math.PI/2;w.position.set(0,.52,z);fallback.add(w);cyl(.27,.27,.13,metal,0,.52,z,fallback,20);}
+ box(.09,.1,1.25,metal,0,.62,.05,fallback);box(.09,.09,.9,metal,0,1.3,-.78,fallback);
+ box(1.05,.075,.09,metal,0,1.63,-.9,fallback);box(.44,.14,.16,mat(0xfff0c8,.2,0,0xffd58a),0,1.52,-.96,fallback);
+ const seat=box(.48,.18,.66,black,0,1.38,.25,fallback);seat.rotation.x=-.08;
+ for(const z of [-.62,.72]){const fork=box(.09,.72,.09,metal,0,.91,z,fallback);fork.rotation.x=z<0?-.12:.12;}
+ const riderFallback=new THREE.Group();g.add(riderFallback);
+ cyl(.25,.3,.6,mat(0x202b38),0,1.88,.05,riderFallback);
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.3,18,14),mat(0x171e2b,.24,.4));helmet.position.set(0,2.31,-.12);riderFallback.add(helmet);
+ const visor=box(.38,.12,.08,mat(0x9cc9d8,.16,.6),0,2.31,-.38,riderFallback);
+ // Replace the placeholder bike and rider when real GLB assets finish loading.
+ getBikeModel(type).then(model=>{
+   if(!model)return;
+   const visual=model.clone(true);fitModel(visual,2.05,1.45);visual.position.y=.05;g.add(visual);fallback.visible=false;
+ });
+ getPersonModel().then(model=>{
+   if(!model)return;
+   const person=model.clone(true);fitModel(person,1.0,1.75);
+   // Position the character above the seat; adjust after checking the source model's pose.
+   person.position.set(0,.78,.05);person.rotation.y=Math.PI;
+   riderFallback.visible=false;g.add(person);addRidingHelmet(g);
+ });
+ return g;
+}
+
 let bikeType='street';let bike=makeBike();scene.add(bike);bike.position.set(0,0,38);const head=new THREE.SpotLight(0xffe5b6,22,48,Math.PI/7,.45,1.5);head.position.set(0,1.55,-1);bike.add(head);head.target.position.set(0,0,-16);bike.add(head.target);
 // Parked bikes at gathering points
 const meetups=[{name:'PORT KLCC',x:0,z:-29,done:false},{name:'BUKIT BINTANG',x:72,z:60,done:false},{name:'DATARAN MERDEKA',x:72,z:-60,done:false},{name:'PORT JALAN AMPANG',x:-72,z:-60,done:false}];const rings=[];
