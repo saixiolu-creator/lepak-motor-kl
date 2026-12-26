@@ -54,4 +54,20 @@ const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);const 
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));});window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();toast('PON PON! GENG, JOM LEPAK!');}if(e.code==='Escape'){document.getElementById('start').classList.toggle('hidden');started=document.getElementById('start').classList.contains('hidden');}});window.addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{const code=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;b.setPointerCapture?.(e.pointerId);});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false));});
 document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').classList.add('hidden');startSound();toast('RIDE BERMULA! Cari port lepak yang bercahaya.');};document.getElementById('horn').onclick=()=>{toast('PON PON! GENG, JOM LEPAK!');startSound();};document.getElementById('boost').onpointerdown=()=>{boosting=true;toast('NITRO!');};['pointerup','pointerleave','pointercancel'].forEach(ev=>document.getElementById('boost').addEventListener(ev,()=>boosting=false));
-document.getElementById('garageBtn').onclick=()=>document.getElementById('garage').classList.remove('hidden');document.getElementById('closeGarage').onclick=()=>document.getElementById('garage').classList.add('hidden');document.getElementById('mapBtn').onclick=()=>document.getElementById('mapOverlay').classList.remove('hidden');document.getElementById('closeMap').onclick=()=>document.getElementById('mapOverlay').classList.add('hidden');document.getElementById('soundBtn').onclick=e=>{soundOn=!soundOn;e.currentTarget.textContent='SOUND: '+(soundOn?'ON':'OFF');if(!soundOn&&gain)gain.gain.setTargetAtTime(0,audioCtx.currentTime,.08);else startSound();};document.querySelectorAll('.bike-option').forEach(b=>b.onclick=()=>{document.querySelectorAll('.bike-option').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selectedBike=b.dataset.bike;});document.getElementById('confirmBike').onclick=()=>{changeBike(selectedBike);document.getElementById('garage').classList.add('hidden');toast('MOTOSIKAL DITUKAR!');};
+document.getElementById('garageBtn').onclick=()=>document.getElementById('garage').classList.remove('hidden');document.getElementById('closeGarage').onclick=()=>document.getElementById('garage').classList.add('hidden');let klMap=null;
+function showRealMap(){
+  document.getElementById('mapOverlay').classList.remove('hidden');
+  if(!klMap && window.L){
+    klMap=L.map('realMap',{zoomControl:true}).setView([3.1579,101.7116],14);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+    }).addTo(klMap);
+    L.marker([3.1579,101.7116]).addTo(klMap).bindPopup('KLCC • Kuala Lumpur').openPopup();
+    L.marker([3.1466,101.7101]).addTo(klMap).bindPopup('Bukit Bintang');
+    L.marker([3.1489,101.7133]).addTo(klMap).bindPopup('Pavilion Kuala Lumpur');
+    L.marker([3.1488,101.6936]).addTo(klMap).bindPopup('Dataran Merdeka');
+  }
+  setTimeout(()=>{if(klMap)klMap.invalidateSize();},180);
+}
+document.getElementById('mapBtn').onclick=showRealMap;document.getElementById('closeMap').onclick=()=>document.getElementById('mapOverlay').classList.add('hidden');document.getElementById('soundBtn').onclick=e=>{soundOn=!soundOn;e.currentTarget.textContent='SOUND: '+(soundOn?'ON':'OFF');if(!soundOn&&gain)gain.gain.setTargetAtTime(0,audioCtx.currentTime,.08);else startSound();};document.querySelectorAll('.bike-option').forEach(b=>b.onclick=()=>{document.querySelectorAll('.bike-option').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selectedBike=b.dataset.bike;});document.getElementById('confirmBike').onclick=()=>{changeBike(selectedBike);document.getElementById('garage').classList.add('hidden');toast('MOTOSIKAL DITUKAR!');};

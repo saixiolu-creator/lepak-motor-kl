@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080d17"><title>Lepak Motor KL 3D — Open City Ride</title>
-<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body><div id="viewport"></div><div class="vignette"></div>
@@ -16,6 +17,6 @@
 <div id="toast"></div>
 <div id="start" class="overlay"><div class="menu-card"><div class="eyebrow">MALAM INI KITA JALAN</div><h1>LEPAK MOTOR<br><em>KUALA LUMPUR</em></h1><p>Jelajah bandar, cari port lepak, kumpul duit dan bina reputasi geng.</p><div class="menu-stats"><span>3D OPEN CITY</span><span>FREE RIDE</span><span>MOBILE READY</span></div><button id="play" class="primary">MULA RIDE <span>↗</span></button><small>Android: gunakan butang kawalan di skrin • PC: WASD / anak panah</small></div><div class="menu-footer">A COMMUNITY RIDE EXPERIENCE</div></div>
 <div id="garage" class="overlay hidden"><div class="dialog"><button class="close" id="closeGarage">✕</button><div class="eyebrow">PILIH KENDERAAN</div><h2>GARAGE</h2><p>Pilih gaya ride anda.</p><div class="bike-options"><button class="bike-option selected" data-bike="street"><b>STREET 150</b><small>Seimbang • Mudah dikawal</small></button><button class="bike-option" data-bike="sport"><b>SPORT 250</b><small>Pantas • Handling tajam</small></button><button class="bike-option" data-bike="retro"><b>RETRO 135</b><small>Santai • Gaya klasik</small></button></div><button id="confirmBike" class="primary">GUNA MOTOSIKAL</button></div></div>
-<div id="mapOverlay" class="overlay hidden"><div class="dialog"><button class="close" id="closeMap">✕</button><div class="eyebrow">CITY GUIDE</div><h2>LOKASI LEPAK</h2><p>Terokai kawasan sekitar Kuala Lumpur.</p><div class="locations"><span>● KLCC</span><span>● BUKIT BINTANG</span><span>● DATARAN MERDEKA</span><span>● JALAN AMPANG</span></div></div></div>
+<div id="mapOverlay" class="overlay hidden map-overlay"><div class="dialog map-dialog"><button class="close" id="closeMap">✕</button><div class="eyebrow">PETA JALAN SEBENAR</div><h2>KUALA LUMPUR</h2><p>Peta jalan interaktif berasaskan OpenStreetMap. Seret untuk bergerak dan zum untuk melihat jalan.</p><div id="realMap" aria-label="Peta jalan Kuala Lumpur"></div><small class="map-credit">© OpenStreetMap contributors</small></div></div>
 <div class="help">WASD / ↑↓←→ RIDE <span>•</span> SPACE HON <span>•</span> ESC MENU</div>
 <script type="module" src="game.js"></script></body></html>
