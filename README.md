@@ -1,25 +1,24 @@
-# LEPAK KL — Open World Simulator (Google 3D Map prototype)
+# LEPAK KL — Free Edition
 
-This is a first playable browser prototype for Android and desktop. It uses CesiumJS to display Google Photorealistic 3D Tiles and adds a basic ride controller, player marker, Kuala Lumpur hangout points, cash, and mission UI.
+Versi prototaip 3D untuk browser Android dan desktop. Tiada Google Maps API, SerpApi, API key atau akaun billing diperlukan.
 
-## Important: enable the Google 3D map
+## Kandungan
+- `index.html` — halaman game
+- `style.css` — UI dan kawalan telefon
+- `game.js` — dunia 3D Three.js, motosikal prototaip, port KL dan sistem misi
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/).
-2. Create/select a project and attach a billing account.
-3. Enable **Map Tiles API**.
-4. Create an API key. Restrict it to your GitHub Pages website (HTTP referrers), and restrict the key to **Map Tiles API**.
-5. In `game.js`, replace `PASTE_GOOGLE_MAPS_API_KEY_HERE` with your key.
-6. Upload `index.html`, `style.css`, `game.js`, and `README.md` to the root of the existing GitHub repository and commit.
+## Cara guna
+1. Upload ketiga-tiga fail ini ke root repository GitHub Pages.
+2. Pastikan `index.html` berada di root repository.
+3. Buka laman GitHub Pages.
 
-Google 3D Tiles must retain the Google and data attributions. This project enables CesiumJS `showCreditsOnScreen` for that purpose. See Google's official docs:
-- https://developers.google.com/maps/documentation/tile/3d-tiles
-- https://developers.google.com/maps/documentation/tile/policies
+## Peta dan kos
+- Game membina bandar 3D procedural dan penanda lokasi KL berdasarkan koordinat anggaran.
+- Ia cuba memuatkan 3×3 imej peta OpenStreetMap sebagai rujukan latar. Jika tile gagal dimuatkan atau tiada internet, dunia 3D asas masih boleh dimainkan.
+- OpenStreetMap attribution: © OpenStreetMap contributors — https://www.openstreetmap.org/copyright
+- Three.js dimuatkan dari CDN. Hosting GitHub Pages percuma.
+- Ini prototaip permainan; bangunan procedural bukan model fotogrametri atau bangunan sebenar yang tepat.
 
-## Controls
-- Android: use the on-screen directional buttons; tap RIDE to pause/resume movement.
-- PC: W/A/S/D or arrow keys.
-- Misi: tap Misi to fly the camera to the nearest named hangout.
-
-## Current scope
-
-This is an early prototype, not a finished GTA-scale game. It currently provides map navigation and a simple location-based ride simulation. Detailed 3D motorcycle/character models, collision, traffic AI, multiplayer, save accounts, and production audio are not included yet. Google 3D Tiles requires your own API key and an enabled billing account.
+## Kawalan
+- Telefon: butang arah di kiri, RIDE / HON / PORT di kanan.
+- Komputer: WASD atau kekunci anak panah.

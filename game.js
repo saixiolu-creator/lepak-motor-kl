@@ -1,138 +1,52 @@
-/* LEPAK KL — Google Photorealistic 3D Tiles prototype.
-   Paste a restricted Google Maps Platform API key below. */
-const GOOGLE_MAPS_API_KEY = 'PASTE_GOOGLE_MAPS_API_KEY_HERE';
-const $ = (id) => document.getElementById(id);
-const keys = Object.create(null);
-const places = [
-  {name:'KLCC', lon:101.7116, lat:3.1579, title:'Singgah di KLCC'},
-  {name:'Bukit Bintang', lon:101.7100, lat:3.1466, title:'Lepak di Bukit Bintang'},
-  {name:'Dataran Merdeka', lon:101.6964, lat:3.1478, title:'Pusing Dataran Merdeka'},
-  {name:'Kampung Baru', lon:101.7050, lat:3.1660, title:'Jelajah Kampung Baru'}
+/* LEPAK KL Free Edition. No paid map API or API key required. */
+(() => {
+const $=id=>document.getElementById(id), held={};
+const KL={lat:3.1579,lon:101.7116};
+let scene,camera,renderer,player,vehicle,world,clock,ride=false,speed=0,heading=0,cash=1250,rep=0,missionIndex=0;
+const maxSpeed=65, places=[
+ {name:'KLCC',x:0,z:0,title:'Jelajah sekitar KLCC'},
+ {name:'Kampung Baru',x:-360,z:-650,title:'Singgah Kampung Baru'},
+ {name:'Bukit Bintang',x:180,z:900,title:'Lepak Bukit Bintang'},
+ {name:'Dataran Merdeka',x:-1050,z:780,title:'Pusing Dataran Merdeka'},
+ {name:'Chow Kit',x:-500,z:-1050,title:'Cari port di Chow Kit'}
 ];
-
-let viewer, player, heading = 0, speed = 0, cash = 1250, reputation = 0;
-let riding = false, mapReady = false, lastMission = -1;
-const speedMax = 72;
-const toRad = Cesium.Math.toRadians;
-const playerPos = {lon:101.7116, lat:3.1579, height:3};
-const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
-
-function showNotice(message, hide=false) {
-  const el = $('notice'); el.textContent = message; el.style.display = hide ? 'none' : 'block';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mat(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough});}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
+function makeBike(){const g=new THREE.Group(),black=mat('#101820'),orange=mat('#ff7625'),metal=mat('#9da8b2',.35),rubber=mat('#080b0f');
+ const wheel=(z)=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.19,18),rubber);w.rotation.z=Math.PI/2;w.position.set(0,.45,z);g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.2,12),metal);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);g.add(hub)};
+ wheel(-.9);wheel(.9);const body=new THREE.Mesh(new THREE.BoxGeometry(.42,.48,1.2),orange);body.position.set(0,1,-.05);g.add(body);const tank=new THREE.Mesh(new THREE.SphereGeometry(.36,16,10),orange);tank.scale.set(1,.7,1.35);tank.position.set(0,1.35,-.25);g.add(tank);const seat=boxLocal(.45,.16,.85,black,0,1.55,.35);g.add(seat);const fork=boxLocal(.1,.8,.1,metal,0,.9,-.85);fork.rotation.x=-.2;g.add(fork);const bar=boxLocal(.9,.07,.08,metal,0,1.7,-.95);g.add(bar);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),mat('#fff0b0',.2));lamp.position.set(0,1.45,-.92);g.add(lamp);return g;}
+function boxLocal(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;return o;}
+function makePerson(){const g=new THREE.Group(),shirt=mat('#e7e9ed'),skin=mat('#c58f68'),pants=mat('#202a37');const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.65,4,8),shirt);torso.position.y=1.2;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,14,12),skin);head.position.y=1.85;g.add(head);for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.65,3,7),pants);leg.position.set(x,.48,0);g.add(leg);}return g;}
+function buildCity(){scene.background=new THREE.Color('#8aa7bd');scene.fog=new THREE.Fog('#8aa7bd',1500,6000);scene.add(new THREE.HemisphereLight('#dcecff','#46505a',2));const sun=new THREE.DirectionalLight('#fff0d8',2.2);sun.position.set(-500,1200,-400);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(5200,5200),mat('#59645d'));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+ // A city street grid inspired by central Kuala Lumpur; map tiles load as optional real-world reference below.
+ for(let x=-2400;x<=2400;x+=360){box(24,.025,5000,mat('#343b42'),x,.01,0);for(let z=-2400;z<=2400;z+=110)box(.7,.03,42,mat('#d8cfae'),x,.04,z);}
+ for(let z=-2400;z<=2400;z+=360){box(5000,.025,24,mat('#343b42'),0,.015,z);for(let x=-2400;x<=2400;x+=110)box(42,.03,.7,mat('#d8cfae'),x,.04,z);}
+ const blockColors=['#8c969d','#b2a79a','#737f88','#c1b8a7','#667781'];
+ for(let x=-2200;x<=2200;x+=360)for(let z=-2200;z<=2200;z+=360){if(Math.abs(x)<250&&Math.abs(z)<250)continue;const h=45+((Math.abs(x*13+z*7)%9)*17);const w=90+(Math.abs(x+z)%80),d=90+(Math.abs(x-z)%80);const b=box(w,h,d,mat(blockColors[Math.abs(Math.floor(x+z))%blockColors.length]),x,h/2,z);b.userData.building=true;}
+ // KLCC landmark: twin towers and connecting skybridge (recognisable silhouette, not photogrammetry).
+ const towerMat=mat('#aebfc8',.3);for(const x of [-42,42]){const t=box(38,310,38,towerMat,x,155,-10);for(let y=30;y<300;y+=28)box(40,2,40,mat('#d8e0e4',.25),x,y,-10);const sp=new THREE.Mesh(new THREE.ConeGeometry(10,48,8),towerMat);sp.position.set(x,334,-10);scene.add(sp);}box(92,9,18,mat('#d7e0e6',.3),0,190,-10);
+ // Park and fountain beside KLCC.
+ const park=new THREE.Mesh(new THREE.CircleGeometry(190,32),mat('#315b42'));park.rotation.x=-Math.PI/2;park.position.set(270,.03,180);scene.add(park);const pool=new THREE.Mesh(new THREE.CircleGeometry(48,24),mat('#4b9ba8',.25));pool.rotation.x=-Math.PI/2;pool.position.set(270,.08,180);scene.add(pool);
+ places.forEach((p,i)=>{const marker=new THREE.Mesh(new THREE.CylinderGeometry(9,9,2,20),mat('#ffb347'));marker.position.set(p.x,1.2,p.z);scene.add(marker);const pin=new THREE.Mesh(new THREE.ConeGeometry(5,20,12),mat('#ff7625'));pin.position.set(p.x,12,p.z);scene.add(pin);});
+ // Scattered roadside trees.
+ for(let i=0;i<95;i++){const x=((i*197)%4300)-2150,z=((i*311)%4300)-2150;if(Math.abs(x%360)<45||Math.abs(z%360)<45)continue;const trunk=box(5,25,5,mat('#60452e'),x,12,z);const crown=new THREE.Mesh(new THREE.SphereGeometry(17+(i%4)*3,9,7),mat('#315f43'));crown.position.set(x,34,z);scene.add(crown);}
 }
-function addPlayerAndPlaces() {
-  player = viewer.entities.add({
-    position: Cesium.Cartesian3.fromDegrees(playerPos.lon, playerPos.lat, playerPos.height),
-    point: {pixelSize:17, color:Cesium.Color.fromCssColorString('#ff7625'), outlineColor:Cesium.Color.WHITE, outlineWidth:3},
-    label: {text:'ANDA • LEPAK KL', font:'bold 13px sans-serif', fillColor:Cesium.Color.WHITE,
-      outlineColor:Cesium.Color.BLACK, outlineWidth:3, style:Cesium.LabelStyle.FILL_AND_OUTLINE,
-      pixelOffset:new Cesium.Cartesian2(0,-27), distanceDisplayCondition:new Cesium.DistanceDisplayCondition(0,9000)}
-  });
-  places.forEach((p,i) => viewer.entities.add({
-    position:Cesium.Cartesian3.fromDegrees(p.lon,p.lat,12),
-    point:{pixelSize:13,color:Cesium.Color.fromCssColorString('#ffbd50'),outlineColor:Cesium.Color.WHITE,outlineWidth:2},
-    label:{text:`${i+1}. ${p.name}`,font:'bold 12px sans-serif',fillColor:Cesium.Color.WHITE,
-      outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,
-      pixelOffset:new Cesium.Cartesian2(0,-22),distanceDisplayCondition:new Cesium.DistanceDisplayCondition(0,15000)}
-  }));
+function loadOSM(){// Optional OSM raster tiles provide a 2D geographic reference; game remains playable if unavailable.
+ const z=15,lat=KL.lat,lon=KL.lon,n=2**z,x0=Math.floor((lon+180)/360*n),latRad=lat*Math.PI/180,y0=Math.floor((1-Math.asinh(Math.tan(latRad))/Math.PI)/2*n),tileMeters=40075016.686*Math.cos(latRad)/n;
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=768;const ctx=canvas.getContext('2d');ctx.fillStyle='#9ba99a';ctx.fillRect(0,0,768,768);let loaded=0;
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{ctx.drawImage(img,(dx+1)*256,(dy+1)*256,256,256);loaded++;if(loaded===9){const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;const plane=new THREE.Mesh(new THREE.PlaneGeometry(tileMeters*3,tileMeters*3),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.68}));plane.rotation.x=-Math.PI/2;plane.position.y=.08;scene.add(plane);$('notice').textContent='Data peta OpenStreetMap dimuatkan.';setTimeout(()=>$('notice').style.display='none',1800);}};img.onerror=()=>{loaded++;if(loaded===9){$('notice').textContent='Peta asas 3D sedia • imej OSM tidak tersedia ketika ini.';setTimeout(()=>$('notice').style.display='none',2200);}};img.src=`https://tile.openstreetmap.org/${z}/${x0+dx}/${y0+dy}.png`;}
 }
-async function initMap() {
-  viewer = new Cesium.Viewer('cesiumContainer', {
-    imageryProvider:false, baseLayerPicker:false, geocoder:false, homeButton:false,
-    sceneModePicker:false, navigationHelpButton:false, animation:false, timeline:false,
-    fullscreenButton:false, infoBox:false, selectionIndicator:false, globe:false,
-    requestRenderMode:false, scene3DOnly:true
-  });
-  viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#07111d');
-  viewer.scene.screenSpaceCameraController.minimumZoomDistance = 70;
-  viewer.scene.screenSpaceCameraController.maximumZoomDistance = 25000;
-  addPlayerAndPlaces();
-  viewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(playerPos.lon,playerPos.lat,1050),
-    orientation:{heading:toRad(8),pitch:toRad(-42),roll:0},duration:2.2});
-  if (!GOOGLE_MAPS_API_KEY || GOOGLE_MAPS_API_KEY.includes('PASTE_')) {
-    showNotice('Peta Google 3D belum aktif. Masukkan Google Maps API key dalam game.js untuk memuatkan bangunan KL sebenar.');
-    $('state').textContent='API KEY DIPERLUKAN';
-    return;
-  }
-  try {
-    const tiles = new Cesium.Cesium3DTileset({
-      url:`https://tile.googleapis.com/v1/3dtiles/root.json?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`,
-      showCreditsOnScreen:true
-    });
-    viewer.scene.primitives.add(tiles);
-    await tiles.readyPromise;
-    mapReady = true;
-    showNotice('Peta Google 3D Kuala Lumpur berjaya dimuatkan.', true);
-    $('state').textContent='GOOGLE 3D MAP • ONLINE';
-  } catch (err) {
-    console.error(err);
-    showNotice('Peta gagal dimuatkan. Semak API key, billing dan tetapan Map Tiles API dalam Google Cloud.');
-    $('state').textContent='RALAT MUAT PETA';
-  }
-}
-function updateUI() {
-  $('cash').textContent = `RM ${cash.toLocaleString('en-MY')}`;
-  $('rep').textContent = reputation;
-  $('speed').textContent = Math.round(Math.abs(speed));
-  $('area').textContent = nearestPlace().name.toUpperCase();
-}
-function nearestPlace() {
-  let best=places[0], bestD=Infinity;
-  for (const p of places) {
-    const d=Math.hypot((p.lon-playerPos.lon)*90000,(p.lat-playerPos.lat)*111000);
-    if(d<bestD){bestD=d;best=p;}
-  }
-  return best;
-}
-function movePlayer(dt) {
-  const forward=keys.forward||keys.ArrowUp||keys.KeyW;
-  const back=keys.back||keys.ArrowDown||keys.KeyS;
-  const left=keys.left||keys.ArrowLeft||keys.KeyA;
-  const right=keys.right||keys.ArrowRight||keys.KeyD;
-  if(forward) speed=clamp(speed+34*dt,0,speedMax);
-  else if(back) speed=clamp(speed-48*dt,-12,speedMax);
-  else speed*=Math.pow(.91,dt*60);
-  if(left) heading-=1.5*dt*(0.35+Math.abs(speed)/45);
-  if(right) heading+=1.5*dt*(0.35+Math.abs(speed)/45);
-  const distance=(speed/3.6)*dt;
-  const north=Math.cos(heading)*distance, east=Math.sin(heading)*distance;
-  playerPos.lat += (north/111320);
-  playerPos.lon += east/(111320*Math.cos(toRad(playerPos.lat)));
-  playerPos.lon=clamp(playerPos.lon,101.675,101.735);
-  playerPos.lat=clamp(playerPos.lat,3.125,3.185);
-  const pos=Cesium.Cartesian3.fromDegrees(playerPos.lon,playerPos.lat,playerPos.height);
-  player.position=pos;
-  if(riding) {
-    viewer.camera.lookAt(pos,new Cesium.HeadingPitchRange(heading,toRad(-32),Math.max(180,420-Math.abs(speed)*2)));
-  }
-  const target=nearestPlace();
-  $('missionTitle').textContent=target.title;
-  $('missionHint').textContent=`Menuju ${target.name} • Dekati penanda kuning`;
-  const dist=Math.hypot((target.lon-playerPos.lon)*90000,(target.lat-playerPos.lat)*111000);
-  if(dist<85 && lastMission!==places.indexOf(target)) {
-    lastMission=places.indexOf(target); cash+=250; reputation+=15;
-    $('missionHint').textContent=`Misi selesai! +RM250 • +15 reputasi`;
-    updateUI();
-  }
-  updateUI();
-}
-let previous=performance.now();
-function frame(now) {
-  const dt=Math.min((now-previous)/1000,.05); previous=now;
-  if(riding) movePlayer(dt);
-  requestAnimationFrame(frame);
-}
-function setKey(name,on){keys[name]=on;}
-document.querySelectorAll('[data-move]').forEach(btn=>{
-  const name=btn.dataset.move;
-  btn.addEventListener('pointerdown',e=>{e.preventDefault();setKey(name,true);btn.setPointerCapture?.(e.pointerId);});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,()=>setKey(name,false)));
-});
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
-window.addEventListener('keyup',e=>{keys[e.code]=false;});
-$('startBtn').addEventListener('click',()=>{$('startScreen').classList.add('hidden');riding=true;$('state').textContent=mapReady?'RIDE BERGERAK':'RIDE • DEMO TANPA PETA';});
-$('rideBtn').addEventListener('click',()=>{riding=!riding;$('state').textContent=riding?'RIDE BERGERAK':'BERHENTI / LEPAK';if(!riding){speed=0;viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);}});
-$('hornBtn').addEventListener('click',()=>{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=440;g.gain.value=.045;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.16);}});
-$('missionBtn').addEventListener('click',()=>{const p=nearestPlace();viewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(p.lon,p.lat,850),orientation:{heading:toRad(0),pitch:toRad(-38),roll:0},duration:1.5});});
-$('soundBtn').addEventListener('click',()=>{$('soundBtn').textContent=$('soundBtn').textContent==='♫'?'♪':'♫';});
-initMap(); updateUI(); requestAnimationFrame(frame);
+function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,10000);camera.position.set(0,230,360);renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);clock=new THREE.Clock();buildCity();loadOSM();player=new THREE.Group();vehicle=makeBike();player.add(vehicle);const person=makePerson();person.position.set(0,0,.3);player.add(person);player.position.set(0,0,0);scene.add(player);window.addEventListener('resize',resize);$('notice').textContent='Bandar 3D sedia. Tekan MULA LEPAK.';animate();}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function nearest(){let best=places[0],d=Infinity;for(const p of places){const q=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(q<d){d=q;best=p;}}return {p:best,d};}
+function update(dt){if(ride){if(held.forward||held.ArrowUp||held.KeyW)speed=clamp(speed+28*dt,0,maxSpeed);else if(held.back||held.ArrowDown||held.KeyS)speed=clamp(speed-40*dt,-10,maxSpeed);else speed*=Math.pow(.93,dt*60);if(held.left||held.ArrowLeft||held.KeyA)heading+=1.45*dt*(.4+Math.abs(speed)/40);if(held.right||held.ArrowRight||held.KeyD)heading-=1.45*dt*(.4+Math.abs(speed)/40);player.rotation.y=heading;player.position.x+=Math.sin(heading)*(speed/3.6)*dt;player.position.z-=Math.cos(heading)*(speed/3.6)*dt;player.position.x=clamp(player.position.x,-2450,2450);player.position.z=clamp(player.position.z,-2450,2450);}
+ const target=new THREE.Vector3(player.position.x+Math.sin(heading)*18,8,player.position.z-Math.cos(heading)*18);const desired=new THREE.Vector3(player.position.x+Math.sin(heading)*-12,110,player.position.z+Math.cos(heading)*-185);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+ const near=nearest();$('area').textContent=near.p.name.toUpperCase();$('speed').textContent=Math.round(Math.abs(speed));$('cash').textContent='RM '+cash.toLocaleString('en-MY');$('rep').textContent=rep;$('mission').textContent=near.p.title;$('hint').textContent=near.d<85?'Port lepak ditemui! Tekan PORT untuk singgah.':'Jarak ke port terdekat: '+Math.round(near.d)+' m';if(near.d<55&&missionIndex!==places.indexOf(near.p)){missionIndex=places.indexOf(near.p);cash+=100;rep+=5;$('hint').textContent='Singgah berjaya! +RM100 • +5 reputasi';}
+ }
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);}
+ document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;b.setPointerCapture?.(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>held[k]=false));});addEventListener('keydown',e=>{held[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();});addEventListener('keyup',e=>held[e.code]=false);
+ $('start').onclick=()=>{$('intro').classList.add('hidden');ride=true;$('state').textContent='SEDANG MENJELAJAH • FREE EDITION';};$('ride').onclick=()=>{ride=!ride;if(!ride)speed=0;$('state').textContent=ride?'SEDANG MENJELAJAH':'BERHENTI • MODE LEPAK';};$('horn').onclick=()=>{try{const C=AudioContext||webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=420;g.gain.value=.04;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.18);}catch(e){}};$('visit').onclick=()=>{const n=nearest();if(n.d<120){cash+=50;rep+=2;$('hint').textContent='Anda lepak di '+n.p.name+'! +RM50';}else{$('hint').textContent='Dekati penanda oren untuk singgah.';}};
+ init();
+})();
