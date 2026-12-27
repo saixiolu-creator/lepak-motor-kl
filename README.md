@@ -1,24 +1,27 @@
-# LEPAK KL — Free Edition
+# Kelana Moto: Lepak KL
 
-Versi prototaip 3D untuk browser Android dan desktop. Tiada Google Maps API, SerpApi, API key atau akaun billing diperlukan.
+Game 3D santai (*open-world cruising & lepak*) berlatarbelakangkan suasana Kuala Lumpur, dibina menggunakan **Three.js** dan sedia dimainkan terus melalui **GitHub Pages**.
 
-## Kandungan
-- `index.html` — halaman game
-- `style.css` — UI dan kawalan telefon
-- `game.js` — dunia 3D Three.js, motosikal prototaip, port KL dan sistem misi
-
-## Cara guna
-1. Upload ketiga-tiga fail ini ke root repository GitHub Pages.
-2. Pastikan `index.html` berada di root repository.
-3. Buka laman GitHub Pages.
-
-## Peta dan kos
-- Game membina bandar 3D procedural dan penanda lokasi KL berdasarkan koordinat anggaran.
-- Ia cuba memuatkan 3×3 imej peta OpenStreetMap sebagai rujukan latar. Jika tile gagal dimuatkan atau tiada internet, dunia 3D asas masih boleh dimainkan.
-- OpenStreetMap attribution: © OpenStreetMap contributors — https://www.openstreetmap.org/copyright
-- Three.js dimuatkan dari CDN. Hosting GitHub Pages percuma.
-- Ini prototaip permainan; bangunan procedural bukan model fotogrametri atau bangunan sebenar yang tepat.
+## Ciri-ciri Utama
+- **HUD Gaya Kelana**: Minimap bulat GPS, bar lokasi, FPS, waktu & cuaca (*Live · Light rain*), *speedometer* digital, gear (`N` / `1`–`5`), serta butang lampu, *signal* kiri/kanan, *hazard*, `Auto`, brek & minyak.
+- **Motor & Penunggang 3D**: Animasi *leaning* semasa membelok, lampu hadapan dan lampu brek menyala.
+- **Suasana KL**: Jalan raya basah dengan pantulan cahaya, kabus hujan, siluet KLCC, dan zon lepak.
 
 ## Kawalan
-- Telefon: butang arah di kiri, RIDE / HON / PORT di kanan.
-- Komputer: WASD atau kekunci anak panah.
+- **Telefon / Sentuh**: Guna butang kawalan terus pada skrin.
+- **PC / Papan Kekunci**:
+  - `W` / `Anak Panah Atas` — Minyak
+  - `S` / `Anak Panah Bawah` — Brek / Undur
+  - `A` / `D` atau `Anak Panah Kiri/Kanan` — Belok
+  - `L` — Lampu hadapan
+  - `H` — Lampu *hazard*
+  - `T` — Tukar waktu (Siang / Senja / Malam)
+  - `R` — Tukar cuaca (Cerah / Hujan)
+  - `E` — Lepak di zon yang disediakan
+
+## Cara Upload & Main di GitHub Pages
+1. Buka repositori GitHub anda (contoh: `kelana-moto-kl`).
+2. Muat naik `index.html`, `.gitignore`, dan `README.md`.
+3. Pergi ke **Settings → Pages → Build and deployment**.
+4. Pilih **Deploy from a branch**, tetapkan branch `main` dan folder `/ (root)`, kemudian klik **Save**.
+5. Buka pautan `https://<username-anda>.github.io/kelana-moto-kl/`.
