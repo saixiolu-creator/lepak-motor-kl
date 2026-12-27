@@ -1,22 +1,29 @@
 <!doctype html>
 <html lang="ms">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080d17"><title>Lepak Motor KL 3D — Open City Ride</title>
-<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>LEPAK KL — Open World Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Cesium.js"></script>
 </head>
-<body><div id="viewport"></div><div class="vignette"></div>
-<header class="topbar"><div class="brand"><span class="brand-mark">LM</span><div><b>LEPAK MOTOR <i>KL</i></b><small>OPEN CITY • KUALA LUMPUR</small></div></div><div class="wallet"><small>WALLET</small><b>RM <span id="cash">0</span></b><small>REP <span id="rep">0</span></small></div></header>
-<section class="mission"><div class="eyebrow">CURRENT RIDE</div><b id="objective">Cari port lepak yang bercahaya</b><small id="area">JALAN AMPANG</small></section>
-<div class="speed-panel"><div class="speed"><strong id="speed">0</strong><small>KM/H</small></div><div class="gear">GEAR <b id="gear">N</b></div></div>
-<div class="map-panel"><div class="map-title">KUALA LUMPUR <span>● LIVE</span></div><canvas id="minimap" width="180" height="180"></canvas><small id="map-label">ANDA DI SINI</small></div>
-<div class="bottom-left"><button id="mapBtn" class="glass-btn">MAP</button><button id="garageBtn" class="glass-btn">GARAGE</button><button id="soundBtn" class="glass-btn">SOUND: ON</button></div>
-<div class="mobile-controls"><div class="steering"><button data-key="ArrowUp" class="up">▲</button><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div></div><div class="ride-actions"><button id="horn">HON</button><button id="boost">NITRO</button></div></div>
-<div id="toast"></div>
-<div id="start" class="overlay"><div class="menu-card"><div class="eyebrow">MALAM INI KITA JALAN</div><h1>LEPAK MOTOR<br><em>KUALA LUMPUR</em></h1><p>Jelajah bandar, cari port lepak, kumpul duit dan bina reputasi geng.</p><div class="menu-stats"><span>3D OPEN CITY</span><span>FREE RIDE</span><span>MOBILE READY</span></div><button id="play" class="primary">MULA RIDE <span>↗</span></button><small>Android: gunakan butang kawalan di skrin • PC: WASD / anak panah</small></div><div class="menu-footer">A COMMUNITY RIDE EXPERIENCE</div></div>
-<div id="garage" class="overlay hidden"><div class="dialog"><button class="close" id="closeGarage">✕</button><div class="eyebrow">PILIH KENDERAAN</div><h2>GARAGE</h2><p>Pilih gaya ride anda.</p><div class="bike-options"><button class="bike-option selected" data-bike="street"><b>STREET 150</b><small>Seimbang • Mudah dikawal</small></button><button class="bike-option" data-bike="sport"><b>SPORT 250</b><small>Pantas • Handling tajam</small></button><button class="bike-option" data-bike="retro"><b>RETRO 135</b><small>Santai • Gaya klasik</small></button></div><button id="confirmBike" class="primary">GUNA MOTOSIKAL</button></div></div>
-<div id="mapOverlay" class="overlay hidden map-overlay"><div class="dialog map-dialog"><button class="close" id="closeMap">✕</button><div class="eyebrow">PETA JALAN SEBENAR</div><h2>KUALA LUMPUR</h2><p>Peta jalan interaktif berasaskan OpenStreetMap. Seret untuk bergerak dan zum untuk melihat jalan.</p><div id="realMap" aria-label="Peta jalan Kuala Lumpur"></div><small class="map-credit">© OpenStreetMap contributors</small></div></div>
-<div class="help">WASD / ↑↓←→ RIDE <span>•</span> SPACE HON <span>•</span> ESC MENU</div>
-<script type="module" src="game.js"></script></body></html>
+<body>
+  <div id="cesiumContainer"></div>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">LK</span><div><b>LEPAK KL</b><small>OPEN WORLD • KUALA LUMPUR</small></div></div>
+    <div class="wallet"><small>WALLET</small><strong id="cash">RM 1,250</strong></div>
+    <button class="round" id="soundBtn" aria-label="Bunyi">♫</button>
+  </header>
+  <section class="mission panel"><div class="eyebrow">📍 MISI SEMASA</div><b id="missionTitle">Singgah di KLCC</b><small id="missionHint">Pergi ke penanda kuning di peta.</small></section>
+  <section class="status panel"><div><small>KELAJUAN</small><strong><span id="speed">0</span><i>KM/H</i></strong></div><div><small>KAWASAN</small><b id="area">KLCC</b></div><div><small>REPUTASI</small><b id="rep">0</b></div></section>
+  <div class="map-label">GOOGLE PHOTOREALISTIC 3D • KUALA LUMPUR</div>
+  <div id="notice" class="notice">Sediakan Google Maps API key untuk memuatkan peta 3D.</div>
+  <div class="controls-left"><div class="dpad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div></div>
+  <div class="controls-right"><button class="action" id="rideBtn"><span>🏍</span><small>RIDE</small></button><button class="action" id="hornBtn"><span>📣</span><small>HON</small></button><button class="action" id="missionBtn"><span>📍</span><small>MISI</small></button></div>
+  <footer class="bottom"><span id="state">MENUNGGU PETA</span><span>WASD / ARROW KEYS • JOYSTICK SKRIN</span></footer>
+  <div id="startScreen" class="start-screen"><div class="start-card"><div class="brand-mark big">LK</div><p class="eyebrow">MALAM INI KITA JALAN</p><h1>LEPAK <em>KL</em></h1><p>Terokai Kuala Lumpur, cari port lepak dan bina reputasi geng.</p><button id="startBtn" class="primary">MULA RIDE <span>↗</span></button><small>Demo awal • Single-player • Android & desktop</small></div></div>
+  <script src="game.js"></script>
+</body>
+</html>
